@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kledingkast">
+<meta name="theme-color" content="#1a1a2e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Mijn Kledingkast</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --gold: #c9a96e;
+    --gold-dim: rgba(201,169,110,0.2);
+    --bg: #1a1a2e;
+    --bg2: #16213e;
+    --text: #e8e0d5;
+    --muted: #888;
+    --dim: #555;
+    --card: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.10);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    background: linear-gradient(160deg, #1a1a2e 0%, #16213e 55%, #0f3460 100%);
+    font-family: -apple-system, 'Helvetica Neue', sans-serif;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  .header {
+    padding: calc(var(--safe-top) + 16px) 20px 14px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .header-sub { font-size: 9px; letter-spacing: 4px; color: var(--gold); text-transform: uppercase; margin-bottom: 2px; }
+  .header h1 { font-size: 22px; font-weight: 300; color: #fff; letter-spacing: 1px; }
+
+  /* Tab bar */
+  .tabbar {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    background: rgba(15,15,30,0.6);
+  }
+  .tabbar button {
+    flex: 1; padding: 12px 4px; background: none; border: none;
+    color: var(--muted); font-size: 11px; font-family: inherit;
+    cursor: pointer; letter-spacing: 0.5px; border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .tabbar button.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  /* Scrollable content */
+  .panels { flex: 1; overflow: hidden; position: relative; }
+  .panel {
+    position: absolute; inset: 0;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 16px 16px calc(var(--safe-bottom) + 16px);
+    display: none;
+  }
+  .panel.active { display: block; }
+
+  /* Setup banner */
+  .setup-banner {
+    background: rgba(201,169,110,0.08); border: 1px solid rgba(201,169,110,0.25);
+    border-radius: 10px; padding: 14px; margin-bottom: 16px;
+  }
+  .setup-banner h3 { font-size: 13px; color: var(--gold); margin-bottom: 6px; font-weight: 500; }
+  .setup-banner p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .setup-banner a { color: var(--gold); }
+
+  /* Form elements */
+  .lbl { display: block; font-size: 9px; letter-spacing: 2px; color: var(--gold); text-transform: uppercase; margin-bottom: 5px; margin-top: 14px; }
+  input, select {
+    width: 100%; background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 11px 12px; color: var(--text);
+    font-size: 15px; font-family: inherit; outline: none;
+    -webkit-appearance: none; appearance: none;
+  }
+  input[type=password] { font-size: 14px; letter-spacing: 1px; }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23888' d='M6 8L0 0h12z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  select option { background: #1a1a2e; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Occasion pills */
+  .occ-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .occ-btn {
+    border-radius: 20px; padding: 8px 14px; cursor: pointer;
+    font-size: 13px; font-family: inherit; border: 1px solid var(--border);
+    background: var(--card); color: var(--muted); transition: all 0.2s;
+  }
+  .occ-btn.sel-Casual         { background: #4a7fa8; color: #fff; border-color: #4a7fa8; }
+  .occ-btn.sel-BusinessCasual { background: var(--gold); color: #1a1a2e; border-color: var(--gold); font-weight: 600; }
+  .occ-btn.sel-Zakelijk       { background: #7b6db0; color: #fff; border-color: #7b6db0; }
+  .occ-btn.sel-Avond          { background: #a06050; color: #fff; border-color: #a06050; }
+
+  /* Toggle */
+  .toggle-row {
+    display: flex; align-items: center; gap: 14px; margin-top: 14px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; cursor: pointer; transition: border 0.2s;
+  }
+  .toggle-row.on { border-color: rgba(201,169,110,0.4); }
+  .track { width: 50px; height: 28px; border-radius: 14px; background: rgba(255,255,255,0.15); position: relative; flex-shrink: 0; transition: background 0.25s; }
+  .track.on { background: var(--gold); }
+  .thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; position: absolute; top: 3px; left: 3px; transition: left 0.25s; box-shadow: 0 2px 5px rgba(0,0,0,0.3); }
+  .track.on .thumb { left: 25px; }
+  .toggle-info .tl { font-size: 14px; color: var(--muted); }
+  .toggle-info .tl.on { color: var(--gold); }
+  .toggle-info .ts { font-size: 11px; color: var(--dim); margin-top: 2px; }
+
+  /* Buttons */
+  .btn-main {
+    width: 100%; background: linear-gradient(135deg, #c9a96e, #a8834a);
+    color: #1a1a2e; border: none; border-radius: 10px; padding: 15px;
+    font-size: 14px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    cursor: pointer; font-family: inherit; margin-top: 16px;
+    box-shadow: 0 4px 15px rgba(201,169,110,0.3);
+  }
+  .btn-main:active { opacity: 0.85; transform: scale(0.99); }
+  .btn-main:disabled { opacity: 0.35; }
+
+  .btn-add {
+    width: 100%; background: linear-gradient(135deg, #c9a96e, #a8834a);
+    color: #1a1a2e; border: none; border-radius: 8px; padding: 12px;
+    font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 8px;
+  }
+  .btn-add:active { opacity: 0.85; }
+
+  /* Weather */
+  .weather-strip {
+    display: flex; margin-top: 14px; border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--gold-dim);
+  }
+  .wc { flex: 1; padding: 12px 4px; text-align: center; background: var(--card); }
+  .wc + .wc { border-left: 1px solid var(--border); }
+  .wv { font-size: 18px; color: var(--gold); font-weight: 600; }
+  .wl { font-size: 9px; color: var(--dim); margin-top: 2px; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* Advice */
+  .advice-card {
+    background: rgba(201,169,110,0.07); border: 1px solid rgba(201,169,110,0.2);
+    border-radius: 12px; padding: 18px; margin-top: 14px;
+  }
+  .advice-ttl { font-size: 9px; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; margin-bottom: 10px; }
+  .advice-txt { line-height: 1.8; font-size: 15px; }
+
+  .error-card {
+    background: rgba(255,80,80,0.08); border: 1px solid rgba(255,80,80,0.2);
+    border-radius: 10px; padding: 14px; margin-top: 14px; color: #ff8080; font-size: 13px;
+  }
+
+  /* Log row */
+  .log-row { display: flex; gap: 8px; margin-top: 6px; }
+  .log-row input { flex: 1; font-size: 14px; }
+  .btn-save {
+    background: var(--gold-dim); border: 1px solid rgba(201,169,110,0.35);
+    color: var(--gold); border-radius: 8px; padding: 11px 14px;
+    cursor: pointer; font-family: inherit; font-size: 14px; white-space: nowrap;
+  }
+
+  /* Wardrobe */
+  .section-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 8px; }
+  .section-ttl { font-size: 9px; letter-spacing: 2px; color: var(--gold); text-transform: uppercase; margin-bottom: 12px; }
+  .cat-hdr { font-size: 9px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; padding-bottom: 6px; border-bottom: 1px solid var(--border); margin: 16px 0 8px; }
+  .item-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .item-name { font-size: 14px; color: var(--text); flex: 1; }
+  .item-meta { font-size: 10px; color: var(--dim); margin-top: 2px; }
+  .btn-rm { background: none; border: none; color: var(--dim); cursor: pointer; font-size: 22px; padding: 0 6px; line-height: 1; }
+
+  .count-lbl { font-size: 9px; letter-spacing: 2px; color: var(--gold); text-transform: uppercase; margin-top: 14px; }
+
+  /* History */
+  .hist-row { display: flex; gap: 12px; padding: 13px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .hist-date { font-size: 10px; color: var(--gold); min-width: 60px; padding-top: 2px; }
+  .hist-out { font-size: 13px; color: var(--text); line-height: 1.55; }
+  .btn-danger { width: 100%; background: none; border: 1px solid rgba(255,80,80,0.2); color: #ff6666; border-radius: 8px; padding: 11px; cursor: pointer; font-size: 13px; font-family: inherit; margin-top: 20px; }
+
+  .empty { text-align: center; color: var(--dim); padding: 40px 0; font-size: 14px; line-height: 1.8; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-sub">Persoonlijke Stylist</div>
+  <h1>Mijn Kledingkast</h1>
+</div>
+
+<div class="tabbar">
+  <button class="active" onclick="showTab('advice',this)">✦ Advies</button>
+  <button onclick="showTab('wardrobe',this)">Kledingkast</button>
+  <button onclick="showTab('history',this)">Geschiedenis</button>
+</div>
+
+<div class="panels">
+
+  <!-- ADVIES -->
+  <div id="panel-advice" class="panel active">
+
+    <div class="setup-banner" id="setupBanner" style="display:none">
+      <h3>API-sleutel instellen</h3>
+      <p>Voer eenmalig je Anthropic API-sleutel in onder <strong>Instellingen</strong> hieronder, of haal een sleutel op via <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>.</p>
+    </div>
+
+    <label class="lbl">Stad</label>
+    <input type="text" id="city" value="Amsterdam" placeholder="bijv. Rotterdam">
+
+    <label class="lbl">Gelegenheid</label>
+    <div class="occ-row">
+      <button class="occ-btn sel-Casual" onclick="setOcc('Casual',this)">Casual</button>
+      <button class="occ-btn" onclick="setOcc('Business Casual',this)">Business Casual</button>
+      <button class="occ-btn" onclick="setOcc('Zakelijk',this)">Zakelijk</button>
+      <button class="occ-btn" onclick="setOcc('Avond',this)">Avond</button>
+    </div>
+
+    <div class="toggle-row" id="toggleRow" onclick="toggleLayers()">
+      <div class="track" id="track"><div class="thumb"></div></div>
+      <div class="toggle-info">
+        <div class="tl" id="toggleLbl">Laagjes uit</div>
+        <div class="ts">AI stelt basislaag + middenlaag + buitenlaag voor</div>
+      </div>
+    </div>
+
+    <button class="btn-main" id="adviceBtn" onclick="getAdvice()">✦ Geef mij advies</button>
+
+    <div id="weatherStrip" style="display:none" class="weather-strip">
+      <div class="wc"><div class="wv" id="wT">—</div><div class="wl">Temperatuur</div></div>
+      <div class="wc"><div class="wv" id="wW">—</div><div class="wl">Wind</div></div>
+      <div class="wc"><div class="wv" id="wP">—</div><div class="wl">Neerslag</div></div>
+    </div>
+
+    <div id="adviceOut"></div>
+
+    <label class="lbl" style="margin-top:20px">Wat draag je vandaag?</label>
+    <div class="log-row">
+      <input type="text" id="todayInp" placeholder="bijv. blauwe chino, wit overhemd…" onkeydown="if(event.key==='Enter')logOutfit()">
+      <button class="btn-save" id="saveBtn" onclick="logOutfit()">Opslaan</button>
+    </div>
+
+    <!-- API key setting -->
+    <label class="lbl" style="margin-top:24px">API-sleutel (eenmalig instellen)</label>
+    <input type="password" id="apiKey" placeholder="sk-ant-..." oninput="saveApiKey()">
+    <p style="font-size:11px;color:var(--dim);margin-top:6px;line-height:1.5">Gratis sleutel via <a href="https://console.anthropic.com/settings/keys" target="_blank" style="color:var(--gold)">console.anthropic.com</a> — wordt veilig opgeslagen in je browser.</p>
+  </div>
+
+  <!-- KLEDINGKAST -->
+  <div id="panel-wardrobe" class="panel">
+    <div class="section-box">
+      <div class="section-ttl">Kledingstuk toevoegen</div>
+      <input type="text" id="nName" placeholder="Naam (bijv. Groene linnen blouse)" style="margin-bottom:8px">
+      <div class="row2" style="margin-bottom:8px">
+        <select id="nCat"></select>
+        <select id="nOcc"><option>Casual</option><option>Business Casual</option><option>Zakelijk</option><option>Avond</option></select>
+      </div>
+      <div class="row2" style="margin-bottom:0">
+        <select id="nSeas"><option>Voorjaar/Zomer</option><option>Herfst/Winter</option><option>Alle seizoenen</option></select>
+        <input type="text" id="nColor" placeholder="Kleur">
+      </div>
+      <button class="btn-add" onclick="addItem()">+ Toevoegen</button>
+    </div>
+
+    <label class="lbl">Filter op categorie</label>
+    <select id="filterSel" onchange="renderWardrobe()"></select>
+    <div class="count-lbl" id="countLbl" style="margin-top:12px"></div>
+    <div id="wardrobeList"></div>
+  </div>
+
+  <!-- GESCHIEDENIS -->
+  <div id="panel-history" class="panel">
+    <div class="count-lbl" style="margin-top:4px;margin-bottom:14px">Recentste outfits</div>
+    <div id="histList"></div>
+    <button class="btn-danger" id="clearBtn" style="display:none" onclick="clearHist()">Geschiedenis wissen</button>
+  </div>
+
+</div>
+
+<script>
+const CATS = ["Chino's","Jeans","Nette broeken","Truien","Vesten/Overhemden","Casual overhemden","Nette overhemden","Blazers","Pakken","Schoenen casual","Schoenen netjes","Jassen","Accessoires"];
+
+const PRESET = [
+  ["Chino Navy","Chino's","Casual","Voorjaar/Zomer","Navy"],["Chino Blauw","Chino's","Casual","Voorjaar/Zomer","Blauw"],["Chino Donkergroen","Chino's","Casual","Voorjaar/Zomer","Donkergroen"],["Chino Beige","Chino's","Casual","Voorjaar/Zomer","Beige"],
+  ["Jeans Zwart","Jeans","Casual","Alle seizoenen","Zwart"],["Jeans Donkerblauw","Jeans","Casual","Alle seizoenen","Donkerblauw"],["Jeans Blauw","Jeans","Casual","Alle seizoenen","Blauw"],["Jeans Lichtblauw","Jeans","Casual","Alle seizoenen","Lichtblauw"],
+  ["Wollen broek Antraciet","Nette broeken","Business Casual","Herfst/Winter","Antraciet"],["Wollen broek Donkerblauw","Nette broeken","Business Casual","Herfst/Winter","Donkerblauw"],["Wollen broek Kobaltblauw","Nette broeken","Business Casual","Herfst/Winter","Kobaltblauw"],
+  ["Zwarte katoenen col","Truien","Casual","Herfst/Winter","Zwart"],["Zwarte dunne wollen v-hals","Truien","Business Casual","Herfst/Winter","Zwart"],["Navy wollen crewneck","Truien","Casual","Herfst/Winter","Navy"],["Kobaltblauwe wollen crewneck","Truien","Casual","Herfst/Winter","Kobaltblauw"],["Donkerbruine wollen button-up","Truien","Business Casual","Herfst/Winter","Donkerbruin"],["Bordeaux katoenen crewneck","Truien","Casual","Herfst/Winter","Bordeaux"],["Donkergroene dunne wollen v-hals","Truien","Casual","Voorjaar/Zomer","Donkergroen"],["Lichtbruine wollen crewneck","Truien","Casual","Herfst/Winter","Lichtbruin"],["Beige wollen quarter-zip","Truien","Casual","Herfst/Winter","Beige"],["Lichtblauwe dunne katoenen crewneck","Truien","Casual","Voorjaar/Zomer","Lichtblauw"],["Lichtbeige wollen quarter-zip","Truien","Casual","Herfst/Winter","Lichtbeige"],
+  ["Zwarte Levi's spijkerjack","Vesten/Overhemden","Casual","Alle seizoenen","Zwart"],["Navy geribbelde katoenen vest","Vesten/Overhemden","Business Casual","Voorjaar/Zomer","Navy"],["Navy katoenen overshirt","Vesten/Overhemden","Casual","Voorjaar/Zomer","Navy"],["Bruine dikke katoenen vest","Vesten/Overhemden","Casual","Herfst/Winter","Bruin"],["Beige katoenen overshirt","Vesten/Overhemden","Casual","Voorjaar/Zomer","Beige"],["Lichtblauwe Levi's spijkerjack","Vesten/Overhemden","Casual","Alle seizoenen","Lichtblauw"],["Lichtblauwe katoenen dunne vest","Vesten/Overhemden","Casual","Voorjaar/Zomer","Lichtblauw"],
+  ["Navy overhemd","Casual overhemden","Casual","Alle seizoenen","Navy"],["Lichtblauwe jeans overhemd","Casual overhemden","Casual","Alle seizoenen","Lichtblauw"],
+  ["Wit overhemd (1)","Nette overhemden","Zakelijk","Alle seizoenen","Wit"],["Wit overhemd (2)","Nette overhemden","Zakelijk","Alle seizoenen","Wit"],["Wit overhemd (3)","Nette overhemden","Zakelijk","Alle seizoenen","Wit"],["Wit overhemd (4)","Nette overhemden","Zakelijk","Alle seizoenen","Wit"],["Wit overhemd (5)","Nette overhemden","Zakelijk","Alle seizoenen","Wit"],["Donkerblauw overhemd","Nette overhemden","Business Casual","Alle seizoenen","Donkerblauw"],["Blauw overhemd","Nette overhemden","Business Casual","Alle seizoenen","Blauw"],["Wit/blauw dungestreept overhemd","Nette overhemden","Business Casual","Alle seizoenen","Wit/blauw"],["Wit/blauw dikgestreept overhemd","Nette overhemden","Business Casual","Alle seizoenen","Wit/blauw"],
+  ["Blazer Donkerblauw","Blazers","Business Casual","Alle seizoenen","Donkerblauw"],["Blazer Lichtblauw","Blazers","Business Casual","Alle seizoenen","Lichtblauw"],["Blazer Grijs","Blazers","Business Casual","Alle seizoenen","Grijs"],["Blazer Beige","Blazers","Business Casual","Alle seizoenen","Beige"],["Navy dubbel breasted blazer","Blazers","Zakelijk","Alle seizoenen","Navy"],
+  ["Pak Donkerblauw","Pakken","Zakelijk","Alle seizoenen","Donkerblauw"],["Pak Kobaltblauw","Pakken","Zakelijk","Alle seizoenen","Kobaltblauw"],
+  ["Witte leren sneakers","Schoenen casual","Casual","Alle seizoenen","Wit"],["Bruin suede halfhoge laarsjes","Schoenen casual","Casual","Herfst/Winter","Bruin"],
+  ["Zwart leren veterschoen","Schoenen netjes","Zakelijk","Alle seizoenen","Zwart"],["Zwart leren monkstrap","Schoenen netjes","Zakelijk","Alle seizoenen","Zwart"],["Cognac leren monkstrap","Schoenen netjes","Business Casual","Alle seizoenen","Cognac"],["Lichtblauwe slangenleer veter","Schoenen netjes","Avond","Alle seizoenen","Lichtblauw"],
+  ["Navy windjack","Jassen","Casual","Voorjaar/Zomer","Navy"],["Navy lange dikke jas","Jassen","Business Casual","Herfst/Winter","Navy"],["Camel wollen lange jas","Jassen","Business Casual","Herfst/Winter","Camel"],
+  ["Pochet (diverse kleuren/patronen)","Accessoires","Zakelijk","Alle seizoenen","Divers"],["Cognac leren riem dun","Accessoires","Business Casual","Alle seizoenen","Cognac"],["Cognac leren riem breed","Accessoires","Casual","Alle seizoenen","Cognac"],["Zwart leren riem dun","Accessoires","Zakelijk","Alle seizoenen","Zwart"],["Zwart leren riem breed","Accessoires","Casual","Alle seizoenen","Zwart"],["Zilvergrijze leren riem dun","Accessoires","Business Casual","Alle seizoenen","Zilvergrijs"],["Horloge zilver/goud","Accessoires","Zakelijk","Alle seizoenen","Zilver/goud"],
+].map((r,i)=>({id:i+1,name:r[0],category:r[1],occasion:r[2],season:r[3],color:r[4]}));
+
+let wardrobe=[], history=[], occasion='Casual', layers=false;
+
+function load() {
+  try {
+    const key = localStorage.getItem('ot-apikey');
+    if (key) document.getElementById('apiKey').value = key;
+    else document.getElementById('setupBanner').style.display = 'block';
+    const w = localStorage.getItem('ot-wardrobe');
+    const h = localStorage.getItem('ot-history');
+    const init = localStorage.getItem('ot-init');
+    wardrobe = !init ? PRESET : (w ? JSON.parse(w) : PRESET);
+    if (!init) { saveData(); localStorage.setItem('ot-init','1'); }
+    history = h ? JSON.parse(h) : [];
+  } catch { wardrobe=PRESET; history=[]; }
+}
+
+function saveApiKey() {
+  const k = document.getElementById('apiKey').value;
+  localStorage.setItem('ot-apikey', k);
+  document.getElementById('setupBanner').style.display = k ? 'none' : 'block';
+}
+
+function saveData() {
+  try {
+    localStorage.setItem('ot-wardrobe', JSON.stringify(wardrobe));
+    localStorage.setItem('ot-history', JSON.stringify(history));
+  } catch {}
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  btn.classList.add('active');
+  if (name==='wardrobe') renderWardrobe();
+  if (name==='history')  renderHistory();
+}
+
+function setOcc(occ, btn) {
+  occasion = occ;
+  document.querySelectorAll('.occ-btn').forEach(b=>b.className='occ-btn');
+  btn.classList.add('sel-'+occ.replace(' ',''));
+}
+
+function toggleLayers() {
+  layers = !layers;
+  document.getElementById('track').classList.toggle('on', layers);
+  document.getElementById('toggleRow').classList.toggle('on', layers);
+  const lbl = document.getElementById('toggleLbl');
+  lbl.className = 'tl' + (layers?' on':'');
+  lbl.textContent = layers ? '✦ Laagjes aan' : 'Laagjes uit';
+}
+
+function strColor(s) {
+  let h=0; for(const c of s) h=c.charCodeAt(0)+((h<<5)-h);
+  return 'hsl('+(Math.abs(h)%360)+',45%,55%)';
+}
+
+async function getAdvice() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  if (!apiKey) {
+    document.getElementById('adviceOut').innerHTML = '<div class="error-card">Voer eerst je API-sleutel in onderaan dit scherm.</div>';
+    return;
+  }
+  const btn = document.getElementById('adviceBtn');
+  btn.disabled=true; btn.textContent='Laden…';
+  document.getElementById('adviceOut').innerHTML='';
+  document.getElementById('weatherStrip').style.display='none';
+
+  const city = document.getElementById('city').value.trim() || 'Amsterdam';
+  let weatherInfo = 'onbekend weer';
+  try {
+    const gr = await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(city)+'&count=1');
+    const gd = await gr.json();
+    if (gd.results && gd.results.length) {
+      const {latitude:lat,longitude:lon} = gd.results[0];
+      const wr = await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weathercode,windspeed_10m,precipitation&timezone=auto');
+      const wd = await wr.json();
+      const cur = wd.current;
+      const code = cur.weathercode;
+      const desc = code===0?'Zonnig':code<=3?'Halfbewolkt':code<=49?'Mistig':code<=67?'Regen':code<=77?'Sneeuw':code<=82?'Buien':'Onweer';
+      const t=Math.round(cur.temperature_2m), w2=Math.round(cur.windspeed_10m), p=cur.precipitation;
+      weatherInfo = t+'C, '+desc+', wind '+w2+' kmh, neerslag '+p+'mm';
+      document.getElementById('wT').textContent=t+'°C';
+      document.getElementById('wW').textContent=w2+' km/u';
+      document.getElementById('wP').textContent=p+' mm';
+      document.getElementById('weatherStrip').style.display='flex';
+    }
+  } catch {}
+
+  const ws = wardrobe.map(i=>i.name+'['+i.category+','+i.color+']').join(',');
+  const l5 = history.slice(-5).map(h=>h.outfit).join(';') || 'geen';
+  const lay = layers ? 'Stel laagjes voor: basislaag + middenlaag + buitenlaag, beschrijf elke laag.' : 'Geef een complete outfit.';
+  const prompt = 'Je bent een persoonlijke stylist. Advies in het Nederlands. Max 5 zinnen.\nWeer: '+weatherInfo+'\nGelegenheid: '+occasion+'\n'+lay+'\nRecent gedragen: '+l5+'\nKledingkast: '+ws+'\nNoem items bij naam. Leg uit waarom. Geef 1 variatie-tip.';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({ model:'claude-haiku-4-5', max_tokens:1000, messages:[{role:'user',content:prompt}] })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      document.getElementById('adviceOut').innerHTML = '<div class="error-card">API fout '+res.status+': '+(data.error?.message||JSON.stringify(data))+'</div>';
+    } else {
+      const text = data.content.map(b=>b.text||'').join('').replace(/\n/g,'<br>');
+      document.getElementById('adviceOut').innerHTML = '<div class="advice-card"><div class="advice-ttl">'+(layers?'✦ Jouw laagjes-outfit':'✦ Jouw outfit van vandaag')+'</div><div class="advice-txt">'+text+'</div></div>';
+    }
+  } catch(e) {
+    document.getElementById('adviceOut').innerHTML = '<div class="error-card">Fout: '+e.message+'</div>';
+  }
+  btn.disabled=false; btn.textContent='✦ Geef mij advies';
+}
+
+function logOutfit() {
+  const inp = document.getElementById('todayInp');
+  if (!inp.value.trim()) return;
+  history.push({ date: new Date().toLocaleDateString('nl-NL'), outfit: inp.value.trim() });
+  saveData(); inp.value='';
+  const btn=document.getElementById('saveBtn');
+  btn.textContent='✓'; setTimeout(()=>btn.textContent='Opslaan',2000);
+}
+
+function populateSelects() {
+  document.getElementById('nCat').innerHTML = CATS.map(c=>'<option>'+c+'</option>').join('');
+  document.getElementById('filterSel').innerHTML = '<option>Alle</option>'+CATS.map(c=>'<option>'+c+'</option>').join('');
+}
+
+function addItem() {
+  const name = document.getElementById('nName').value.trim();
+  if (!name) return;
+  wardrobe.push({ id:Date.now(), name, category:document.getElementById('nCat').value, occasion:document.getElementById('nOcc').value, season:document.getElementById('nSeas').value, color:document.getElementById('nColor').value.trim()||'?' });
+  saveData();
+  document.getElementById('nName').value=''; document.getElementById('nColor').value='';
+  renderWardrobe();
+}
+
+function removeItem(id) { wardrobe=wardrobe.filter(i=>i.id!==id); saveData(); renderWardrobe(); }
+
+function renderWardrobe() {
+  const filter = document.getElementById('filterSel').value;
+  const vis = filter==='Alle' ? wardrobe : wardrobe.filter(i=>i.category===filter);
+  document.getElementById('countLbl').textContent = wardrobe.length+' items in kledingkast';
+  const cats = filter==='Alle' ? CATS : [filter];
+  let html='';
+  cats.forEach(cat=>{
+    const items=vis.filter(i=>i.category===cat);
+    if(!items.length) return;
+    html+='<div class="cat-hdr">'+cat+' <span style="color:#444">('+items.length+')</span></div>';
+    items.forEach(item=>{
+      html+='<div class="item-row"><div class="dot" style="background:'+strColor(item.color)+'"></div><div style="flex:1"><div class="item-name">'+item.name+'</div><div class="item-meta">'+item.occasion+' · '+item.season+' · '+item.color+'</div></div><button class="btn-rm" onclick="removeItem('+item.id+')">×</button></div>';
+    });
+  });
+  document.getElementById('wardrobeList').innerHTML = html||'<div class="empty">Geen items.</div>';
+}
+
+function renderHistory() {
+  const recent=[...history].reverse().slice(0,10);
+  if (!recent.length) {
+    document.getElementById('histList').innerHTML='<div class="empty">Nog geen outfits gelogd.<br>Doe dit via het Advies-tabblad.</div>';
+    document.getElementById('clearBtn').style.display='none';
+    return;
+  }
+  document.getElementById('clearBtn').style.display='block';
+  document.getElementById('histList').innerHTML=recent.map(h=>'<div class="hist-row"><div class="hist-date">'+h.date+'</div><div class="hist-out">'+h.outfit+'</div></div>').join('');
+}
+
+function clearHist() { if(!confirm('Wis alle geschiedenis?')) return; history=[]; saveData(); renderHistory(); }
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+load();
+populateSelects();
+</script>
+</body>
+</html>
